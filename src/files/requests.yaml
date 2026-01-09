@@ -63,8 +63,8 @@ requests:
           "password": "WrongPassword&123!"
         }
     testScript: |-
-      pw.test("Status code is 400", () => {
-          pw.expect(pw.response.status).toBe(400);
+      pw.test("Status code is 401", () => {
+          pw.expect(pw.response.status).toBe(401);
       });
 
   - name: 01.2 - Login with Non-Existent Email (Rainy)
@@ -78,8 +78,8 @@ requests:
           "password": "Password&123!"
         }
     testScript: |-
-      pw.test("Status code is 400", () => {
-          pw.expect(pw.response.status).toBe(400);
+      pw.test("Status code is 401", () => {
+          pw.expect(pw.response.status).toBe(401);
       });
 
   - name: 01.3 - Login with Empty Body (Rainy)
@@ -1233,8 +1233,8 @@ requests:
           "new_password_verify": "NewPassword&123!"
         }
     testScript: |-
-      pw.test("Status code is 400", () => {
-          pw.expect(pw.response.status).toBe(400);
+      pw.test("Status code is 401", () => {
+          pw.expect(pw.response.status).toBe(401);
       });
 
   - name: 07.5 - Confirm Password Reset with Mismatched Passwords (Rainy)
@@ -1251,8 +1251,8 @@ requests:
           "new_password_verify": "Different&123!"
         }
     testScript: |-
-      pw.test("Status code is 400", () => {
-          pw.expect(pw.response.status).toBe(400);
+      pw.test("Status code is 401", () => {
+          pw.expect(pw.response.status).toBe(401);
       });
 
   - name: "08.1 - Setup: Register User for Email Verification"
@@ -1320,6 +1320,6 @@ requests:
           "token": "invalid_email_token_<<run_id>>"
         }
     testScript: |-
-      pw.test("Status code is 400", () => {
-          pw.expect(pw.response.status).toBe(400);
+      pw.test("Status code is 401", () => {
+          pw.expect(pw.response.status).toBe(401);
       });
