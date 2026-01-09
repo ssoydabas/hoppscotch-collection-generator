@@ -1534,3 +1534,81 @@ requests:
       pw.test("Status code is 404", () => {
           pw.expect(pw.response.status).toBe(404);
       });
+
+  - name: 99.1 - Delete Account Without Permission - Member (Rainy)
+    method: DELETE
+    endpoint: <<base_url>>/accounts/<<new_account_id>>
+    auth:
+      authType: bearer
+      token: "<<member_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 403 (MEMBER cannot delete)", () => {
+          pw.expect(pw.response.status).toBe(403);
+      });
+
+  - name: 99.2 - Delete Account as Owner (Sunny) ⚠️ DESTRUCTIVE
+    method: DELETE
+    endpoint: <<base_url>>/accounts/<<new_account_id>>
+    auth:
+      authType: bearer
+      token: "<<account_owner_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 99.3 - Access Deleted Account (Rainy)
+    method: GET
+    endpoint: <<base_url>>/accounts/<<new_account_id>>
+    auth:
+      authType: bearer
+      token: "<<account_owner_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 403 or 404 (soft deleted)", () => {
+          const isExpectedStatus = pw.response.status === 403 || pw.response.status === 404;
+          pw.expect(isExpectedStatus).toBe(true);
+      });
+
+  - name: 99.4 - Delete User (Sunny) ⚠️ DESTRUCTIVE
+    method: DELETE
+    endpoint: <<base_url>>/users/<<new_user_id>>
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 99.5 - Login as Deleted User (Rainy)
+    method: POST
+    endpoint: <<base_url>>/auth/login
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      body: |-
+        {
+          "email": "newuser_<<run_id>>@test.com",
+          "password": "NewUser&123!"
+        }
+    testScript: |-
+      pw.test("Status code is 400 (deleted users cannot login)", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
+
+  - name: 99.6 - Get Deleted User (Rainy)
+    method: GET
+    endpoint: <<base_url>>/users/<<new_user_id>>
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 404 (deleted user not found)", () => {
+          pw.expect(pw.response.status).toBe(404);
+      });
