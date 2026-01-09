@@ -478,3 +478,164 @@ requests:
       pw.test("Status code is 200", () => {
           pw.expect(pw.response.status).toBe(200);
       });
+
+  - name: "04.1 - Setup: Register User for Account Tests"
+    method: POST
+    endpoint: <<base_url>>/auth/register
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      body: |-
+        {
+          "email": "accountowner_<<run_id>>@test.com",
+          "password": "AccountOwner&123!",
+          "password_verify": "AccountOwner&123!"
+        }
+    testScript: |-
+      pw.test("Status code is 201", () => {
+          pw.expect(pw.response.status).toBe(201);
+      });
+
+      // Save credentials to environment
+      pw.env.set("account_owner_jwt", pw.response.body.token);
+      pw.env.set("account_owner_id", pw.response.body.user.id.toString());
+
+  - name: 04.2 - Create Account (Sunny)
+    method: POST
+    endpoint: <<base_url>>/accounts
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<account_owner_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "name": "Test Account <<run_id>>"
+        }
+    testScript: |-
+      pw.test("Status code is 201", () => {
+          pw.expect(pw.response.status).toBe(201);
+      });
+
+      // Save account ID to environment
+      pw.env.set("new_account_id", pw.response.body.id.toString());
+
+  - name: 04.3 - Create Account Without Auth (Rainy)
+    method: POST
+    endpoint: <<base_url>>/accounts
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      body: |-
+        {
+          "name": "Unauthorized Account"
+        }
+    testScript: |-
+      pw.test("Status code is 401", () => {
+          pw.expect(pw.response.status).toBe(401);
+      });
+
+  - name: 04.4 - Get Own Account (Sunny)
+    method: GET
+    endpoint: <<base_url>>/accounts/<<new_account_id>>
+    auth:
+      authType: bearer
+      token: "<<account_owner_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 04.5 - Get All Accounts for User (Sunny)
+    method: GET
+    endpoint: <<base_url>>/accounts
+    auth:
+      authType: bearer
+      token: "<<account_owner_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 04.6 - Get Accounts for Specific User (Sunny)
+    method: GET
+    endpoint: <<base_url>>/users/<<owner_id>>/accounts
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 04.7 - Get Account Without Permission (Rainy)
+    method: GET
+    endpoint: <<base_url>>/accounts/<<new_account_id>>
+    auth:
+      authType: bearer
+      token: "<<member_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 403", () => {
+          pw.expect(pw.response.status).toBe(403);
+      });
+
+  - name: 04.8 - Get Account with Invalid ID Format (Rainy)
+    method: GET
+    endpoint: <<base_url>>/accounts/invalid
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 400", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
+
+  - name: 04.9 - Update Account Name (Sunny)
+    method: PATCH
+    endpoint: <<base_url>>/accounts/<<new_account_id>>
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<account_owner_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "name": "Updated Account <<run_id>>"
+        }
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 04.10 - Update Account Without Permission (Rainy)
+    method: PATCH
+    endpoint: <<base_url>>/accounts/<<new_account_id>>
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<member_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "name": "Unauthorized Update"
+        }
+    testScript: |-
+      pw.test("Status code is 403", () => {
+          pw.expect(pw.response.status).toBe(403);
+      });
