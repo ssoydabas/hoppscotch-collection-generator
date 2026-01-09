@@ -639,3 +639,310 @@ requests:
       pw.test("Status code is 403", () => {
           pw.expect(pw.response.status).toBe(403);
       });
+
+  - name: "05.1 - Setup: Register Account Owner"
+    method: POST
+    endpoint: <<base_url>>/auth/register
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      body: |-
+        {
+          "email": "membershipowner_<<run_id>>@test.com",
+          "password": "MembershipOwner&123!",
+          "password_verify": "MembershipOwner&123!"
+        }
+    testScript: |-
+      pw.test("Status code is 201", () => {
+          pw.expect(pw.response.status).toBe(201);
+      });
+
+      // Save credentials to environment
+      pw.env.set("membership_owner_jwt", pw.response.body.token);
+      pw.env.set("membership_owner_id", pw.response.body.user.id.toString());
+
+  - name: "05.2 - Setup: Register User to Add"
+    method: POST
+    endpoint: <<base_url>>/auth/register
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      body: |-
+        {
+          "email": "toadd_<<run_id>>@test.com",
+          "password": "ToAdd&123!",
+          "password_verify": "ToAdd&123!"
+        }
+    testScript: |-
+      pw.test("Status code is 201", () => {
+          pw.expect(pw.response.status).toBe(201);
+      });
+
+      // Save credentials to environment
+      pw.env.set("toadd_user_jwt", pw.response.body.token);
+      pw.env.set("toadd_user_id", pw.response.body.user.id.toString());
+
+  - name: "05.3 - Setup: Register Second User to Add"
+    method: POST
+    endpoint: <<base_url>>/auth/register
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      body: |-
+        {
+          "email": "toadd2_<<run_id>>@test.com",
+          "password": "ToAdd2&123!",
+          "password_verify": "ToAdd2&123!"
+        }
+    testScript: |-
+      pw.test("Status code is 201", () => {
+          pw.expect(pw.response.status).toBe(201);
+      });
+
+      // Save credentials to environment
+      pw.env.set("toadd2_user_jwt", pw.response.body.token);
+      pw.env.set("toadd2_user_id", pw.response.body.user.id.toString());
+
+  - name: "05.4 - Setup: Create Membership Test Account"
+    method: POST
+    endpoint: <<base_url>>/accounts
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<membership_owner_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "name": "Membership Account <<run_id>>"
+        }
+    testScript: |-
+      pw.test("Status code is 201", () => {
+          pw.expect(pw.response.status).toBe(201);
+      });
+
+      // Save account ID to environment
+      pw.env.set("membership_account_id", pw.response.body.id.toString());
+
+  - name: 05.5 - Add User to Account as Owner (Sunny)
+    method: POST
+    endpoint: <<base_url>>/accounts/<<membership_account_id>>/users
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<membership_owner_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "user_id": <<toadd_user_id>>,
+          "role": "MEMBER"
+        }
+    testScript: |-
+      pw.test("Status code is 201", () => {
+          pw.expect(pw.response.status).toBe(201);
+      });
+
+  - name: 05.6 - Add User Already in Account (Rainy)
+    method: POST
+    endpoint: <<base_url>>/accounts/<<membership_account_id>>/users
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<membership_owner_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "user_id": <<toadd_user_id>>,
+          "role": "MEMBER"
+        }
+    testScript: |-
+      pw.test("Status code is 409", () => {
+          pw.expect(pw.response.status).toBe(409);
+      });
+
+  - name: 05.7 - Owner Cannot Assign ADMIN Role (Rainy)
+    method: POST
+    endpoint: <<base_url>>/accounts/<<membership_account_id>>/users
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<membership_owner_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "user_id": <<toadd2_user_id>>,
+          "role": "ADMIN"
+        }
+    testScript: |-
+      pw.test("Status code is 403 (OWNER cannot assign ADMIN role)", () => {
+          pw.expect(pw.response.status).toBe(403);
+      });
+
+  - name: 05.8 - Add User Without Permission - Member Cannot Add (Rainy)
+    method: POST
+    endpoint: <<base_url>>/accounts/<<membership_account_id>>/users
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<toadd_user_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "user_id": <<admin_id>>,
+          "role": "MEMBER"
+        }
+    testScript: |-
+      pw.test("Status code is 403", () => {
+          pw.expect(pw.response.status).toBe(403);
+      });
+
+  - name: 05.9 - Add Non-Existent User (Rainy)
+    method: POST
+    endpoint: <<base_url>>/accounts/<<membership_account_id>>/users
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<membership_owner_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "user_id": 99999,
+          "role": "MEMBER"
+        }
+    testScript: |-
+      pw.test("Status code is 404", () => {
+          pw.expect(pw.response.status).toBe(404);
+      });
+
+  - name: 05.10 - Add User with Invalid Role (Rainy)
+    method: POST
+    endpoint: <<base_url>>/accounts/<<membership_account_id>>/users
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<membership_owner_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "user_id": <<toadd2_user_id>>,
+          "role": "INVALID_ROLE"
+        }
+    testScript: |-
+      pw.test("Status code is 400", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
+
+  - name: 05.11 - Add User with Default Role (Sunny)
+    method: POST
+    endpoint: <<base_url>>/accounts/<<membership_account_id>>/users
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<membership_owner_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "user_id": <<toadd2_user_id>>
+        }
+    testScript: |-
+      pw.test("Status code is 201", () => {
+          pw.expect(pw.response.status).toBe(201);
+      });
+
+  - name: 05.12 - Get Account Users as Owner (Sunny)
+    method: GET
+    endpoint: <<base_url>>/accounts/<<membership_account_id>>/users
+    auth:
+      authType: bearer
+      token: "<<membership_owner_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 05.13 - Member Cannot List Account Users (Rainy)
+    method: GET
+    endpoint: <<base_url>>/accounts/<<membership_account_id>>/users
+    auth:
+      authType: bearer
+      token: "<<toadd_user_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 403 (MEMBER cannot list users)", () => {
+          pw.expect(pw.response.status).toBe(403);
+      });
+
+  - name: 05.14 - Get Account Users Without Membership (Rainy)
+    method: GET
+    endpoint: <<base_url>>/accounts/<<test_account_id>>/users
+    auth:
+      authType: bearer
+      token: "<<membership_owner_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 403", () => {
+          pw.expect(pw.response.status).toBe(403);
+      });
+
+  - name: 05.15 - Remove User from Account as Owner (Sunny)
+    method: DELETE
+    endpoint: <<base_url>>/accounts/<<membership_account_id>>/users/<<toadd2_user_id>>
+    auth:
+      authType: bearer
+      token: "<<membership_owner_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 05.16 - Remove Non-Member User (Rainy)
+    method: DELETE
+    endpoint: <<base_url>>/accounts/<<membership_account_id>>/users/<<toadd2_user_id>>
+    auth:
+      authType: bearer
+      token: "<<membership_owner_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 404", () => {
+          pw.expect(pw.response.status).toBe(404);
+      });
+
+  - name: 05.17 - Remove User Without Permission - Member Cannot Remove (Rainy)
+    method: DELETE
+    endpoint: <<base_url>>/accounts/<<membership_account_id>>/users/<<membership_owner_id>>
+    auth:
+      authType: bearer
+      token: "<<toadd_user_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 403", () => {
+          pw.expect(pw.response.status).toBe(403);
+      });
