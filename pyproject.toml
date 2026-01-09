@@ -1,0 +1,12 @@
+[project]
+name = "hoppscotch-collection-generator"
+version = "1.0.0"
+description = "A Python CLI tool that converts structured YAML files into Hoppscotch v11 collection JSON format"
+readme = "README.md"
+requires-python = ">=3.7"
+dependencies = [
+    "PyYAML>=6.0",
+]
+
+[project.scripts]
+hoppscotch-generator = "src.generator:main"

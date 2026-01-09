@@ -1,0 +1,55 @@
+{
+  "name": "DEAPI Environment",
+  "variables": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "enabled": true
+    },
+    {
+      "key": "run_id",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "admin_jwt",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "admin_id",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "owner_jwt",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "owner_id",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "member_jwt",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "member_id",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "new_user_jwt",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "new_user_id",
+      "value": "",
+      "enabled": true
+    }
+  ]
+}

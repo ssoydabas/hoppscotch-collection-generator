@@ -1,0 +1,250 @@
+requests:
+  - name: 00.1 - Admin Login
+    method: POST
+    endpoint: <<base_url>>/auth/login
+    body:
+      contentType: application/json
+      body: "{\n  \"email\": \"admin@admin.com\",\n  \"password\": \"Password&123!\"\n}"
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+      // Save credentials to environment
+      pw.env.set("admin_jwt", pw.response.body.token);
+      pw.env.set("admin_id", pw.response.body.user.id.toString());
+
+  - name: 00.2 - Owner Login
+    method: POST
+    endpoint: <<base_url>>/auth/login
+    body:
+      contentType: application/json
+      body: |-
+        {
+          "email": "owner@test.com",
+          "password": "OwnerPass123!"
+        }
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+      // Save credentials to environment
+      pw.env.set("owner_jwt", pw.response.body.token);
+      pw.env.set("owner_id", pw.response.body.user.id.toString());
+
+  - name: 00.3 - Member Login
+    method: POST
+    endpoint: <<base_url>>/auth/login
+    body:
+      contentType: application/json
+      body: |-
+        {
+          "email": "member@test.com",
+          "password": "MemberPass123!"
+        }
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+      // Save credentials to environment
+      pw.env.set("member_jwt", pw.response.body.token);
+      pw.env.set("member_id", pw.response.body.user.id.toString());
+
+  - name: 01.1 - Login with Wrong Password (Rainy)
+    method: POST
+    endpoint: <<base_url>>/auth/login
+    body:
+      contentType: application/json
+      body: |-
+        {
+          "email": "admin@admin.com",
+          "password": "WrongPassword&123!"
+        }
+    testScript: |-
+      pw.test("Status code is 400", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
+
+  - name: 01.2 - Login with Non-Existent Email (Rainy)
+    method: POST
+    endpoint: <<base_url>>/auth/login
+    body:
+      contentType: application/json
+      body: |-
+        {
+          "email": "nonexistent@test.com",
+          "password": "Password&123!"
+        }
+    testScript: |-
+      pw.test("Status code is 400", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
+
+  - name: 01.3 - Login with Empty Body (Rainy)
+    method: POST
+    endpoint: <<base_url>>/auth/login
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      contentType: application/json
+      body: |-
+        {}
+    testScript: |-
+      pw.test("Status code is 400", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
+
+  - name: 01.4 - Login with Invalid JSON (Rainy)
+    method: POST
+    endpoint: <<base_url>>/auth/login
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      contentType: application/json
+      body: '"not valid json"'
+    testScript: |-
+      pw.test("Status code is 400", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
+
+  - name: 01.5 - Register New User (Sunny)
+    method: POST
+    endpoint: <<base_url>>/auth/register
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      contentType: application/json
+      body: |-
+        {
+          "email": "newuser_<<run_id>>@test.com",
+          "password": "NewUser&123!",
+          "password_verify": "NewUser&123!"
+        }
+    testScript: |-
+      pw.test("Status code is 201", () => {
+          pw.expect(pw.response.status).toBe(201);
+      });
+
+      // Save credentials to environment
+      pw.env.set("new_user_jwt", pw.response.body.token);
+      pw.env.set("new_user_id", pw.response.body.user.id.toString());
+
+  - name: 01.6 - Register Duplicate Email (Rainy)
+    method: POST
+    endpoint: <<base_url>>/auth/register
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      contentType: application/json
+      body: |-
+        {
+          "email": "newuser_<<run_id>>@test.com",
+          "password": "NewUser&123!",
+          "password_verify": "NewUser&123!"
+        }
+    testScript: |-
+      pw.test("Status code is 400", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
+
+  - name: 01.7 - Register with Password Mismatch (Rainy)
+    method: POST
+    endpoint: <<base_url>>/auth/register
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      contentType: application/json
+      body: |-
+        {
+          "email": "mismatch_<<run_id>>@test.com",
+          "password": "Password&123!",
+          "password_verify": "Different&123!"
+        }
+    testScript: |-
+      pw.test("Status code is 400", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
+
+  - name: 01.8 - Register with Weak Password - No Number (Rainy)
+    method: POST
+    endpoint: <<base_url>>/auth/register
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      contentType: application/json
+      body: |-
+        {
+          "email": "weak1_<<run_id>>@test.com",
+          "password": "Password&!",
+          "password_verify": "Password&!"
+        }
+    testScript: |-
+      pw.test("Status code is 400", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
+
+  - name: 01.9 - Register with Weak Password - No Uppercase (Rainy)
+    method: POST
+    endpoint: <<base_url>>/auth/register
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      contentType: application/json
+      body: |-
+        {
+          "email": "weak2_<<run_id>>@test.com",
+          "password": "password&123!",
+          "password_verify": "password&123!"
+        }
+    testScript: |-
+      pw.test("Status code is 400", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
+
+  - name: 01.10 - Register with Weak Password - No Special Char (Rainy)
+    method: POST
+    endpoint: <<base_url>>/auth/register
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      contentType: application/json
+      body: |-
+        {
+          "email": "weak3_<<run_id>>@test.com",
+          "password": "Password123",
+          "password_verify": "Password123"
+        }
+    testScript: |-
+      pw.test("Status code is 400", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
+
+  - name: 01.11 - Register with Weak Password - Too Short (Rainy)
+    method: POST
+    endpoint: <<base_url>>/auth/register
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      contentType: application/json
+      body: |-
+        {
+          "email": "weak4_<<run_id>>@test.com",
+          "password": "Pa&1",
+          "password_verify": "Pa&1"
+        }
+    testScript: |-
+      pw.test("Status code is 400", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
+
