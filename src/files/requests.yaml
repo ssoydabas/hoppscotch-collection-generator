@@ -1165,3 +1165,92 @@ requests:
       pw.test("Status code is 403 (MEMBER cannot remove users)", () => {
           pw.expect(pw.response.status).toBe(403);
       });
+
+  - name: "07.1 - Setup: Register User for Password Reset"
+    method: POST
+    endpoint: <<base_url>>/auth/register
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      body: |-
+        {
+          "email": "pwreset_<<run_id>>@test.com",
+          "password": "PwReset&123!",
+          "password_verify": "PwReset&123!"
+        }
+    testScript: |-
+      pw.test("Status code is 201", () => {
+          pw.expect(pw.response.status).toBe(201);
+      });
+
+      // Save email to environment
+      pw.env.set("pwreset_user_email", "pwreset_" + pw.env.get("run_id") + "@test.com");
+
+  - name: 07.2 - Request Password Reset (Sunny)
+    method: POST
+    endpoint: <<base_url>>/users/password/reset/request
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      body: |-
+        {
+          "email": "<<pwreset_user_email>>"
+        }
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 07.3 - Request Password Reset for Non-Existent Email (Sunny - Security)
+    method: POST
+    endpoint: <<base_url>>/users/password/reset/request
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      body: |-
+        {
+          "email": "nonexistent_<<run_id>>@test.com"
+        }
+    testScript: |-
+      pw.test("Status code is 200 (prevents email enumeration)", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 07.4 - Confirm Password Reset with Invalid Token (Rainy)
+    method: POST
+    endpoint: <<base_url>>/users/password/reset/confirm
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      body: |-
+        {
+          "token": "invalid_token_<<run_id>>",
+          "new_password": "NewPassword&123!",
+          "new_password_verify": "NewPassword&123!"
+        }
+    testScript: |-
+      pw.test("Status code is 400", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
+
+  - name: 07.5 - Confirm Password Reset with Mismatched Passwords (Rainy)
+    method: POST
+    endpoint: <<base_url>>/users/password/reset/confirm
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      body: |-
+        {
+          "token": "some_token_<<run_id>>",
+          "new_password": "NewPassword&123!",
+          "new_password_verify": "Different&123!"
+        }
+    testScript: |-
+      pw.test("Status code is 400", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
