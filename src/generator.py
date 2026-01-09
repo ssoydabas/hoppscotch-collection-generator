@@ -8,6 +8,7 @@ import json
 import os
 import sys
 import argparse
+import uuid
 from pathlib import Path
 from typing import Dict, List, Tuple, Any
 
@@ -249,6 +250,7 @@ def convert_request_to_hoppscotch_format(request: Dict[str, Any]) -> Dict[str, A
 
     # Format the request
     formatted_request = {
+        "id": str(uuid.uuid4()),
         "v": "17",
         "name": request.get("name", ""),
         "method": request.get("method", "GET"),
