@@ -278,3 +278,203 @@ requests:
       pw.test("Status code is 401", () => {
           pw.expect(pw.response.status).toBe(401);
       });
+
+  - name: "03.1 - Setup: Register User for Lifecycle Tests"
+    method: POST
+    endpoint: <<base_url>>/auth/register
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      body: |-
+        {
+          "email": "lifecycle_<<run_id>>@test.com",
+          "password": "Lifecycle&123!",
+          "password_verify": "Lifecycle&123!"
+        }
+    testScript: |-
+      pw.test("Status code is 201", () => {
+          pw.expect(pw.response.status).toBe(201);
+      });
+
+      // Save credentials to environment
+      pw.env.set("lifecycle_user_jwt", pw.response.body.token);
+      pw.env.set("lifecycle_user_id", pw.response.body.user.id.toString());
+      pw.env.set("lifecycle_user_email", "lifecycle_" + pw.env.get("run_id") + "@test.com");
+
+  - name: 03.2 - Get User by ID (Sunny)
+    method: GET
+    endpoint: <<base_url>>/users/<<lifecycle_user_id>>
+    auth:
+      authType: bearer
+      token: "<<lifecycle_user_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 03.3 - Get Non-Existent User (Rainy)
+    method: GET
+    endpoint: <<base_url>>/users/99999
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 404", () => {
+          pw.expect(pw.response.status).toBe(404);
+      });
+
+  - name: 03.4 - Get User with Invalid ID Format (Rainy)
+    method: GET
+    endpoint: <<base_url>>/users/invalid
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 400", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
+
+  - name: 03.5 - Get All Users (Sunny)
+    method: GET
+    endpoint: <<base_url>>/users
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 03.6 - Update User Status to PAUSED (Sunny)
+    method: PATCH
+    endpoint: <<base_url>>/users/<<lifecycle_user_id>>
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "status": "PAUSED"
+        }
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 03.7 - Login as Paused User (Rainy)
+    method: POST
+    endpoint: <<base_url>>/auth/login
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      body: |-
+        {
+          "email": "<<lifecycle_user_email>>",
+          "password": "Lifecycle&123!"
+        }
+    testScript: |-
+      pw.test("Status code is 400 (paused users cannot login)", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
+
+  - name: 03.8 - Restore User Status to ACTIVE (Sunny)
+    method: PATCH
+    endpoint: <<base_url>>/users/<<lifecycle_user_id>>
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "status": "ACTIVE"
+        }
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 03.9 - Re-login After Status Restored (Sunny)
+    method: POST
+    endpoint: <<base_url>>/auth/login
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      body: |-
+        {
+          "email": "<<lifecycle_user_email>>",
+          "password": "Lifecycle&123!"
+        }
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+      // Refresh JWT
+      pw.env.set("lifecycle_user_jwt", pw.response.body.token);
+
+  - name: 03.10 - Resolve User by Email (Sunny)
+    method: POST
+    endpoint: <<base_url>>/users/resolve
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "email": "owner@test.com"
+        }
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 03.11 - Resolve Non-Existent User (Rainy)
+    method: POST
+    endpoint: <<base_url>>/users/resolve
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "email": "nonexistent@test.com"
+        }
+    testScript: |-
+      pw.test("Status code is 404", () => {
+          pw.expect(pw.response.status).toBe(404);
+      });
+
+  - name: 03.12 - Update Last Login (Sunny)
+    method: PATCH
+    endpoint: <<base_url>>/users/<<lifecycle_user_id>>/last_login
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
