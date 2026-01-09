@@ -248,3 +248,33 @@ requests:
           pw.expect(pw.response.status).toBe(400);
       });
 
+  - name: 02.1 - Access Protected Route Without Token (Rainy)
+    method: GET
+    endpoint: <<base_url>>/accounts
+    testScript: |-
+      pw.test("Status code is 401", () => {
+          pw.expect(pw.response.status).toBe(401);
+      });
+
+  - name: 02.2 - Access Protected Route with Invalid Token (Rainy)
+    method: GET
+    endpoint: <<base_url>>/accounts
+    auth:
+      authType: bearer
+      token: "invalid_token_here"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 401", () => {
+          pw.expect(pw.response.status).toBe(401);
+      });
+
+  - name: 02.3 - Access Protected Route with Malformed Header (Rainy)
+    method: GET
+    endpoint: <<base_url>>/accounts
+    headers:
+      - key: Authorization
+        value: "NotBearer <<admin_jwt>>"
+    testScript: |-
+      pw.test("Status code is 401", () => {
+          pw.expect(pw.response.status).toBe(401);
+      });
