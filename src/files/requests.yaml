@@ -1323,3 +1323,214 @@ requests:
       pw.test("Status code is 401", () => {
           pw.expect(pw.response.status).toBe(401);
       });
+
+  - name: 09.1 - Get All Permissions (Sunny)
+    method: GET
+    endpoint: <<base_url>>/permissions
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 09.2 - Create Permission (Sunny)
+    method: POST
+    endpoint: <<base_url>>/permissions
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "key": "test.resource.action.<<run_id>>",
+          "description": "Test permission for integration tests <<run_id>>"
+        }
+    testScript: |-
+      pw.test("Status code is 201", () => {
+          pw.expect(pw.response.status).toBe(201);
+      });
+
+      // Save permission ID to environment
+      pw.env.set("test_permission_id", pw.response.body.id.toString());
+
+  - name: 09.3 - Create Duplicate Permission (Rainy)
+    method: POST
+    endpoint: <<base_url>>/permissions
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "key": "test.resource.action.<<run_id>>",
+          "description": "Duplicate test"
+        }
+    testScript: |-
+      pw.test("Status code is 409", () => {
+          pw.expect(pw.response.status).toBe(409);
+      });
+
+  - name: 09.4 - Create Permission Without Key (Rainy)
+    method: POST
+    endpoint: <<base_url>>/permissions
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "description": "No key permission"
+        }
+    testScript: |-
+      pw.test("Status code is 400", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
+
+  - name: 09.5 - Get Permission by ID (Sunny)
+    method: GET
+    endpoint: <<base_url>>/permissions/<<test_permission_id>>
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 09.6 - Get Non-Existent Permission (Rainy)
+    method: GET
+    endpoint: <<base_url>>/permissions/99999
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 404", () => {
+          pw.expect(pw.response.status).toBe(404);
+      });
+
+  - name: 09.7 - Update Permission (Sunny)
+    method: PATCH
+    endpoint: <<base_url>>/permissions/<<test_permission_id>>
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "description": "Updated test permission <<run_id>>"
+        }
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 09.8 - Batch Create Permissions (Sunny)
+    method: POST
+    endpoint: <<base_url>>/permissions/batch
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "permissions": [
+            {"key": "batch.test.one.<<run_id>>", "description": "Batch 1"},
+            {"key": "batch.test.two.<<run_id>>", "description": "Batch 2"}
+          ]
+        }
+    testScript: |-
+      pw.test("Status code is 201", () => {
+          pw.expect(pw.response.status).toBe(201);
+      });
+
+  - name: 09.9 - Batch Create with Existing Keys (Sunny - Idempotent)
+    method: POST
+    endpoint: <<base_url>>/permissions/batch
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "permissions": [
+            {"key": "batch.test.one.<<run_id>>", "description": "Already exists"},
+            {"key": "batch.test.three.<<run_id>>", "description": "Batch 3"}
+          ]
+        }
+    testScript: |-
+      pw.test("Status code is 201", () => {
+          pw.expect(pw.response.status).toBe(201);
+      });
+
+  - name: 09.10 - Batch Create with Empty Array (Rainy)
+    method: POST
+    endpoint: <<base_url>>/permissions/batch
+    headers:
+      - key: Content-Type
+        value: application/json
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    body:
+      body: |-
+        {
+          "permissions": []
+        }
+    testScript: |-
+      pw.test("Status code is 400", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
+
+  - name: 09.11 - Delete Permission (Sunny) ⚠️ DESTRUCTIVE
+    method: DELETE
+    endpoint: <<base_url>>/permissions/<<test_permission_id>>
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 09.12 - Delete Non-Existent Permission (Rainy)
+    method: DELETE
+    endpoint: <<base_url>>/permissions/<<test_permission_id>>
+    auth:
+      authType: bearer
+      token: "<<admin_jwt>>"
+      authActive: true
+    testScript: |-
+      pw.test("Status code is 404", () => {
+          pw.expect(pw.response.status).toBe(404);
+      });
