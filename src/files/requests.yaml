@@ -1254,3 +1254,72 @@ requests:
       pw.test("Status code is 400", () => {
           pw.expect(pw.response.status).toBe(400);
       });
+
+  - name: "08.1 - Setup: Register User for Email Verification"
+    method: POST
+    endpoint: <<base_url>>/auth/register
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      body: |-
+        {
+          "email": "emailverify_<<run_id>>@test.com",
+          "password": "EmailVerify&123!",
+          "password_verify": "EmailVerify&123!"
+        }
+    testScript: |-
+      pw.test("Status code is 201", () => {
+          pw.expect(pw.response.status).toBe(201);
+      });
+
+      // Save email to environment
+      pw.env.set("emailverify_user_email", "emailverify_" + pw.env.get("run_id") + "@test.com");
+
+  - name: 08.2 - Request Email Verification (Sunny)
+    method: POST
+    endpoint: <<base_url>>/users/email/verify/request
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      body: |-
+        {
+          "email": "<<emailverify_user_email>>"
+        }
+    testScript: |-
+      pw.test("Status code is 200", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 08.3 - Request Email Verification for Non-Existent Email (Sunny - Security)
+    method: POST
+    endpoint: <<base_url>>/users/email/verify/request
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      body: |-
+        {
+          "email": "nonexistent_verify_<<run_id>>@test.com"
+        }
+    testScript: |-
+      pw.test("Status code is 200 (prevents email enumeration)", () => {
+          pw.expect(pw.response.status).toBe(200);
+      });
+
+  - name: 08.4 - Confirm Email Verification with Invalid Token (Rainy)
+    method: POST
+    endpoint: <<base_url>>/users/email/verify/confirm
+    headers:
+      - key: Content-Type
+        value: application/json
+    body:
+      body: |-
+        {
+          "token": "invalid_email_token_<<run_id>>"
+        }
+    testScript: |-
+      pw.test("Status code is 400", () => {
+          pw.expect(pw.response.status).toBe(400);
+      });
